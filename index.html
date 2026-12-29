@@ -201,6 +201,8 @@ nav button{padding:8px;font-size:12px}
 <script>
 lucide.createIcons();
 
+const API = 'https://whilst-array-conducted-warranty.trycloudflare.com';
+
 let login=false;
 let account=null;
 let selectedFile=null;
@@ -235,7 +237,7 @@ img.src=url;
 }
 
 function loadPictures(){
-const url='/api/profile-picture?time='+Date.now();
+const url=API+'/api/profile-picture?time='+Date.now();
 setImage(document.getElementById('profilePicture'),document.getElementById('profilePlaceholder'),url);
 setImage(document.getElementById('settingsPicture'),document.getElementById('settingsPlaceholder'),url);
 }
@@ -257,7 +259,7 @@ showPage('account');
 }
 
 async function loadAccount(){
-const response=await fetch('/api/me');
+const response=await fetch(API+'/api/me',{credentials:'include'});
 if(!response.ok){
 showAuth();
 return;
@@ -289,8 +291,9 @@ document.getElementById('accountForm').onsubmit=async e=>{
 e.preventDefault();
 message.textContent='Please wait...';
 try{
-const response=await fetch('/api/'+(login?'login':'register'),{
+const response=await fetch(API+'/api/'+(login?'login':'register'),{
 method:'POST',
+credentials:'include',
 headers:{'Content-Type':'application/json'},
 body:JSON.stringify({
 username:document.getElementById('username').value,
@@ -354,8 +357,9 @@ try{
 const formData=new FormData();
 formData.append('picture',selectedFile);
 
-const response=await fetch('/api/profile-picture',{
+const response=await fetch(API+'/api/profile-picture',{
 method:'POST',
+credentials:'include',
 body:formData
 });
 
@@ -384,7 +388,7 @@ document.getElementById('dashboardMessage').textContent='Unable to copy account 
 };
 
 document.getElementById('logout').onclick=async()=>{
-await fetch('/api/logout',{method:'POST'});
+await fetch(API+'/api/logout',{method:'POST',credentials:'include'});
 login=true;
 document.getElementById('authTitle').textContent='Welcome back';
 document.getElementById('authSubtitle').textContent='Log in to your Cavapoo Studios account.';
