@@ -259,12 +259,26 @@ showPage('account');
 }
 
 async function loadAccount(){
-const response=await fetch(API+'/api/me',{credentials:'include'});
-if(!response.ok){
-showAuth();
-return;
-}
-showDashboard(await response.json());
+    try{
+        const response=await fetch(API+'/api/me',{
+            credentials:'include',
+            signal:AbortSignal.timeout(15000)
+        });
+
+        if(!response.ok){
+            showAuth();
+            return false;
+        }
+
+        showDashboard(await response.json());
+        return true;
+    }catch(error){
+        showAuth();
+        message.textContent=error.name==='TimeoutError'
+            ?'Server timed out. Please try again.'
+            :'Could not connect to the account server.';
+        return false;
+    }
 }
 
 document.getElementById('accountTab').onclick=()=>showPage('account');
@@ -288,28 +302,44 @@ icons();
 };
 
 document.getElementById('accountForm').onsubmit=async e=>{
-e.preventDefault();
-message.textContent='Please wait...';
-try{
-const response=await fetch(API+'/api/'+(login?'login':'register'),{
-method:'POST',
-credentials:'include',
-headers:{'Content-Type':'application/json'},
-body:JSON.stringify({
-username:document.getElementById('username').value,
-password:password.value
-})
-});
-const data=await response.json().catch(()=>({}));
-if(!response.ok)throw Error(data.message||'Request failed');
-if(login){
-await loadAccount();
-}else{
-message.textContent='Account created! You can now log in.';
-}
-}catch(error){
-message.textContent=error.message;
-}
+    e.preventDefault();
+    message.textContent='Please wait...';
+
+    const submit=document.getElementById('submit');
+    submit.disabled=true;
+
+    try{
+        const response=await fetch(API+'/api/'+(login?'login':'register'),{
+            method:'POST',
+            credentials:'include',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+                username:document.getElementById('username').value,
+                password:password.value
+            }),
+            signal:AbortSignal.timeout(15000)
+        });
+
+        const data=await response.json().catch(()=>({}));
+
+        if(!response.ok)throw Error(data.message||'Login or registration failed.');
+
+        if(login){
+            const loaded=await loadAccount();
+
+            if(!loaded){
+                message.textContent='Login succeeded, but your session could not be loaded. Check your browser cookies.';
+            }
+        }else{
+            message.textContent='Account created! You can now log in.';
+        }
+    }catch(error){
+        message.textContent=error.name==='TimeoutError'
+            ?'Request timed out. Please try again.'
+            :error.message;
+    }finally{
+        submit.disabled=false;
+    }
 };
 
 document.getElementById('pictureFile').onchange=e=>{
